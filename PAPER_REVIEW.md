@@ -26,19 +26,3 @@ The question behind the first model was whether published measurements could imp
 
 12. **EPRI NP-7473-L.** Only the cover and license yielded usable text during extraction. The technical body still needs review.
 13. **1999 BWR low-alloy-steel assessment.** The scan yielded no usable technical text. Neither scan contributed numerical inputs.
-
-## Copies in the project owner's paper collection
-
-1. [Peng–Kwon–Shoji 2004](https://chatgpt.com/library?file_id=libfile_f251453dbc588191b139652413cd675f&account_id=personal)
-2. [Andresen–Ford BWR modeling](https://chatgpt.com/library?file_id=libfile_02b8515403f081919369b39c13be7b9f&account_id=personal)
-3. [L-grade stainless steel BWR internals](https://chatgpt.com/library?file_id=libfile_c23f286fb62881918a66a4a76934e62d&account_id=personal)
-4. [PSI SCC report](https://chatgpt.com/library?file_id=libfile_26c1e1816e1c8191b3bf7b2c28668af0&account_id=personal)
-5. [Modelling of environment-assisted cracking](https://chatgpt.com/library?file_id=libfile_de9b48e53fb08191adcaa2d1464dafe9&account_id=personal)
-6. [Alternative to Shoji equation](https://chatgpt.com/library?file_id=libfile_bcd29df0cb7881919c0e64a877e73bdd&account_id=personal)
-7. [Critique of Ford–Andresen](https://chatgpt.com/library?file_id=libfile_4302689812c081918e757b7bf600bf09&account_id=personal)
-8. [LBE oxidation ML](https://chatgpt.com/library?file_id=libfile_94c04d55dd3c8191a73f99c2924dbd2a&account_id=personal)
-9. [EIS matching](https://chatgpt.com/library?file_id=libfile_cefbddc0485c8191ad680a79627565e2&account_id=personal)
-10. [Crack-path ML](https://chatgpt.com/library?file_id=libfile_967ebe21d7008191ade35306840a00ac&account_id=personal)
-11. [2026 corrosion-fatigue XAI](https://chatgpt.com/library?file_id=libfile_d75d4271d5e8819190b4fb0c429e7731&account_id=personal)
-12. [EPRI low-alloy-steel report](https://chatgpt.com/library?file_id=libfile_ed70ca710050819191c62b34c9ba5e93&account_id=personal)
-13. [1999 BWR assessment](https://chatgpt.com/library?file_id=libfile_8db1e4924e6881919f7b5421a46438c4&account_id=personal)

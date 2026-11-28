@@ -1,49 +1,33 @@
-# How uncertain is a crack-growth forecast?
+# Bayesian crack-growth forecasting
 
-Nine experiments give us nine measured rates. Several different corrections to the physical growth law could plausibly explain them. This Python project asks how much those choices matter when projecting a crack’s growth over 100 hours.
+A Python study of how nine stress-corrosion measurements constrain a crack-growth forecast. Bayesian regression estimates a correction to a published physical rate law and carries uncertainty in that correction through three hypothetical exposure schedules.
 
-![Projected crack extension under three water-chemistry schedules](results/trajectories.svg)
+![Projected crack extension over 100 hours for three chemistry schedules](results/trajectories.svg)
 
-The lines show median crack extension under three hypothetical schedules. Two keep the specimen under a single published condition. The third starts in case 9 and switches to case 1 after 50 hours. Its slope changes at the switch because the model assigns a different rate to each condition. The shaded areas show how uncertainty in the fitted coefficients affects the projection.
+The switch scenario uses case 9 chemistry for 50 hours, followed by case 1 chemistry for 50 hours. Each shaded band contains the central 90% of projected median growth paths under coefficient uncertainty. The assumed stress intensity is fixed at 31 MPa√m.
 
-## Run it
+## Results
 
-From this folder, use Python 3.10 or later. All dependencies are in the standard library.
+| Held-out chemistry test | Log₁₀ RMSE ↓ | 90% interval coverage | Mean log predictive density ↑ |
+|---|---:|---:|---:|
+| Single correction | 0.392 | 7/9 | −1.679 |
+| Correction varies with repassivation exponent | 0.364 | 7/9 | −1.577 |
+
+Both models missed cases 8 and 9, which belong to the same withheld gas mixture. Both measured rates exceeded the upper predictive bounds for the model with a slope. Testing at multiple initial stress intensities would answer a different open question: how the correction changes with loading. The nine experiments here all share one initial value.
+
+## Reproduce the analysis
+
+Run from the folder containing `project.py` with Python 3.10 or later. The analysis uses the standard library.
 
 ```sh
 python -m unittest test_project.py
 python project.py
 ```
 
-The script regenerates the figure, [rate intervals](results/rate_intervals.csv), [trajectory values](results/trajectories.csv) and [validation scores](results/validation.json).
+[Implementation](project.py) · [Input data](data.csv) · [Held-out predictions](results/slope_prior_1.0_heldout.csv) · [Posterior and methods](METHODS.md)
 
-## From measured rates to a forecast
+## Data and scope
 
-The experiments used sensitized 304 stainless steel at 288 °C. Peng, Kwon and Shoji report their chemistry and measured rates in Table 4 and assign a repassivation exponent, *m*, to each case in Figure 5. The baseline combines their equations 1 and 2 with constants from Table 3. [Dataset](data.csv) · [Physical model and source notes](../README.md)
+The observations are nine published rates for sensitized 304 stainless steel at 288 °C. The physical baseline uses equations 1–2 and Table 3. Table 4 gives the rates, and Figure 5 supplies the case-specific repassivation exponents. All three time histories are simulations.
 
-For each experiment, the program calculates the log ratio of the measured rate to the physical prediction. It fits two explanations for that difference. The first applies one correction to all cases. The second lets the correction vary linearly with *m*. A Bayesian fit gives a distribution of plausible corrections and a distribution for the unexplained scatter between observations.
-
-For the second model, the predictor vector is x = [1, (m − 0.8)/0.1]. If β contains the intercept and slope, the fitted log ratio has mean xᵀβ and residual variance σ². The prior on β has mean zero and covariance σ²τ²I. The prior on σ² is inverse-gamma with shape 2 and scale 0.5. These are statistical choices. The code compares τ = 0.5, 1 and 2 to see how sensitive the result is to the prior. This model admits an exact posterior update, so its coefficients can be sampled directly.
-
-Each draw of the coefficients gives one positive rate per condition. The program integrates da/dt = rate, where *a* is extension in millimeters and starts at zero. It uses the same draw on both sides of a chemistry switch. That keeps the two segments consistent with one set of coefficients. The scenarios freeze K at the common initial value of 31 MPa√m. The source experiments held load constant, which allows K to change with crack geometry.
-
-## Reading the uncertainty
-
-The rate output includes two intervals per case. The **credible interval** describes uncertainty in the underlying median rate. The **predictive interval** also includes residual variation and describes the spread expected for a new measured rate. The trajectory plot uses the first kind. Its bands assume a fixed physical law and published *m* values. No switched time history was measured, and several chemistry variables change together when switching cases.
-
-## What happened on held-out experiments?
-
-The program keeps cases with identical gas concentrations together and withholds one chemistry group at a time. With the default prior scale of one, the results were:
-
-| Correction | RMSE in log₁₀ rate | Rates inside 90% predictive interval | Mean log predictive density |
-|---|---:|---:|---:|
-| One multiplier | 0.392 | 7 of 9 | −1.679 |
-| Multiplier varies with *m* | 0.364 | 7 of 9 | −1.577 |
-
-Allowing a slope slightly improved the point predictions and the predictive density score. Both models missed two observations with their nominal 90% intervals. Nine cases give a coarse check on coverage. The rows all come from one published table, so performance on an independent study remains open.
-
-## What would another experiment tell us?
-
-Consider an extra stress-intensity correction (K/31) raised to an unknown power. Every observation here starts at K = 31, so this factor always equals one, whatever power we choose. With an independent prior, the data leave the distribution of that power exactly where it started. Tests at several stress intensities would give the exponent a chance to affect the predictions. Repeated crack-length measurements on each specimen would also let us test whether the rate changes over time.
-
-The project uses Python's standard library for inference and simulation. The questions about forecasting, parameter identification and uncertainty connect it to the dynamical-systems work that motivated the project. [Basis's introduction to Dynestyx](https://www.basis.ai/blog/dynestyx/)
+Peng, Kwon & Shoji (2004), *Journal of Nuclear Materials* 324, 52–61. [Read the paper](https://doi.org/10.1016/j.jnucmat.2003.09.008).
