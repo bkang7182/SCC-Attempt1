@@ -30,3 +30,5 @@ node model.mjs
 Table 4 of the source paper reports the measured rates for five gas mixtures at a common initial stress intensity of 31 MPa√m. The code keeps each mixture together during validation. These measurements support a comparison of rates across conditions. The projected growth curves assume a constant rate over each interval.
 
 Peng, Kwon & Shoji (2004), *Journal of Nuclear Materials* 324, 52–61. [Read the paper](https://doi.org/10.1016/j.jnucmat.2003.09.008). [Related literature](PAPER_REVIEW.md).
+
+**Companion study** · [Bayesian crack-growth forecasting](https://github.com/bkang7182/bayesian-proj) explores uncertainty in forecasts from the same nine measurements.
