@@ -1,0 +1,42 @@
+{
+  "leave_one_case_out": {
+    "physics": {
+      "n": 9,
+      "RMSE_log10": 0.6148316476438559,
+      "geometric_error_factor": 4.119378022554876,
+      "MAE_mm_s": 7.40513109614506e-8
+    },
+    "constant_corrected": {
+      "n": 9,
+      "RMSE_log10": 0.3592650585745235,
+      "geometric_error_factor": 2.2869941756283283,
+      "MAE_mm_s": 5.469454849611034e-8
+    },
+    "hybrid": {
+      "n": 9,
+      "RMSE_log10": 0.36681298597850176,
+      "geometric_error_factor": 2.3270889608407495,
+      "MAE_mm_s": 6.783887912362284e-8
+    }
+  },
+  "leave_one_gas_group_out": {
+    "physics": {
+      "n": 9,
+      "RMSE_log10": 0.6148316476438559,
+      "geometric_error_factor": 4.119378022554876,
+      "MAE_mm_s": 7.40513109614506e-8
+    },
+    "constant_corrected": {
+      "n": 9,
+      "RMSE_log10": 0.3965074255857615,
+      "geometric_error_factor": 2.491766975228766,
+      "MAE_mm_s": 5.8160810029693725e-8
+    },
+    "hybrid": {
+      "n": 9,
+      "RMSE_log10": 0.38670060220955255,
+      "geometric_error_factor": 2.436130797836977,
+      "MAE_mm_s": 7.343507996698291e-8
+    }
+  }
+}
