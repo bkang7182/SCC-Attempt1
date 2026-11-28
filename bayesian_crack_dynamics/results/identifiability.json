@@ -1,0 +1,15 @@
+{
+  "parameter": "delta in (K/31)^delta",
+  "design_column": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ],
+  "conclusion": "All K=31. Likelihood independent of delta: marginal posterior equals its independent prior."
+}
