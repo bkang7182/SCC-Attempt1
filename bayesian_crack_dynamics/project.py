@@ -1,4 +1,4 @@
-"""Paper-only Bayesian crack dynamics. Python 3.10+, standard library only.
+"""Estimate crack extension from nine measured growth rates. Python 3.10+, standard library only.
 Run: python project.py       Tests: python -m unittest test_project.py
 """
 import csv
@@ -23,7 +23,7 @@ def physics(m, K=31.0):
     return A * (4.1e-14 * K**4)**m
 
 def features(row, slope=True):
-    # Fixed feature transform, not fitted on held-out data.
+    # A 0.1 change in m corresponds to one unit in the slope term.
     return [1., (row['m']-.8)/.1] if slope else [1.]
 
 def dot(a, b):
@@ -56,7 +56,7 @@ def cholesky(A):
 def fit(rows, slope=True, tau=1., a0=2., b0=.5):
     """Conjugate Bayesian regression on log(measured rate / physical rate).
     sigma² ~ InvGamma(a0,b0); beta|sigma² ~ Normal(0,sigma² tau² I).
-    Priors are modeling assumptions, NOT measurements from the papers.
+    The prior sets the starting spread before any measurements enter the fit.
     """
     if tau<=0 or a0<=0 or b0<=0:
         raise ValueError('Prior hyperparameters must be positive')
@@ -110,7 +110,7 @@ def validate(rows,slope=True,tau=1.):
             if r['group']!=group:
                 continue
             band=summary(rate_samples(post,r,True,seed=SEED+int(r['case'])))
-            # Exact posterior predictive median, no Monte Carlo point noise.
+            # Use the analytic median for the point estimate and the draws for the interval.
             median=physics(r['m'])*math.exp(dot(post['mu'],features(r,slope)))
             out.append(dict(case=int(r['case']),group=group,observed=r['CGR_mm_s'],
                             prediction=median,low90=band['low90'],high90=band['high90'],
@@ -141,7 +141,7 @@ def integrate_segments(rates, durations_hours, step_hours=1.):
     return history
 
 def trajectories(post, rows):
-    # Demonstration interventions: not observed time histories, not causal effects.
+    # The switch is hypothetical. Each segment uses one complete published chemistry case.
     specs={'case_1_constant':([rows[0]],[100]),'case_9_constant':([rows[8]],[100]),
            'case_9_to_1_at_50h':([rows[8],rows[0]],[50,50])}
     out=[]
@@ -165,8 +165,8 @@ def make_svg(rows):
     y=lambda a:390-310*a/ymax
     parts=['<svg xmlns="http://www.w3.org/2000/svg" width="850" height="540" viewBox="0 0 850 540">',
            '<rect width="850" height="540" fill="white"/>',
-           '<g font-family="Arial" fill="#172033"><text x="45" y="30" font-size="22">Bayesian crack-extension projections</text>',
-           '<text x="45" y="54" font-size="13">90% parameter-uncertainty bands; hypothetical schedules at fixed K = 31</text>']
+           '<g font-family="Arial" fill="#172033"><text x="45" y="30" font-size="22">How far does the crack grow over 100 hours?</text>',
+           '<text x="45" y="54" font-size="13">Shading shows 90% uncertainty in median growth at fixed K = 31 MPa√m.</text>']
     for j in range(5):
         value=ymax*j/4; yy=y(value)
         parts.append(f'<line x1="80" x2="730" y1="{yy}" y2="{yy}" stroke="#dce2e8"/><text x="12" y="{yy+4}" font-size="12">{value:.3f}</text>')
@@ -178,10 +178,12 @@ def make_svg(rows):
         line=' '.join(f'{x(r["hours"])},{y(r["median"])}' for r in pts)
         parts.extend([f'<polygon points="{polygon}" fill="{color}" opacity="0.12"/>',f'<polyline points="{line}" fill="none" stroke="{color}" stroke-width="3"/>'])
     parts.append('<text x="355" y="437" font-size="14">Elapsed time (hours)</text><text x="12" y="78" font-size="12">mm</text>')
+    labels = {'case_1_constant': 'Case 1 throughout', 'case_9_constant': 'Case 9 throughout',
+             'case_9_to_1_at_50h': 'Case 9 for 50 hours, then case 1'}
     for j,(name,color) in enumerate(zip(names,colors)):
-        parts.append(f'<text x="80" y="{467+22*j}" font-size="13" fill="{color}">{name}</text>')
+        parts.append(f'<text x="80" y="{467+22*j}" font-size="13" fill="{color}">{labels[name]}</text>')
     parts.append('</g></svg>')
-    (ROOT/'results'/'trajectories.svg').write_text(''.join(parts))
+    (ROOT/'results'/'trajectories.svg').write_text(''.join(parts), encoding='utf-8')
 
 def main():
     rows=load_data(); (ROOT/'results').mkdir(exist_ok=True); all_metrics={}
@@ -200,7 +202,7 @@ def main():
     (ROOT/'results'/'posterior.json').write_text(json.dumps(post,indent=2))
     (ROOT/'results'/'validation.json').write_text(json.dumps(all_metrics,indent=2))
     ident=dict(parameter='delta in (K/31)^delta',design_column=[math.log(31/31)]*len(rows),
-               conclusion='All K=31. Likelihood independent of delta: marginal posterior equals its independent prior.')
+               conclusion='Every case starts at K = 31, so changing the extra exponent leaves every predicted rate the same. Its independent prior therefore also gives its posterior.')
     (ROOT/'results'/'identifiability.json').write_text(json.dumps(ident,indent=2))
     print(json.dumps(all_metrics,indent=2))
 

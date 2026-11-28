@@ -1,8 +1,6 @@
-/** Intermediate research prototype. No network, external data, or packages.
- * Run: node model.mjs          Tests: node model.mjs --test
- * Source: Peng, Kwon & Shoji (2004), equations 1,2,6,7; Tables 3,4; Fig.5.
- * The residual gradient boosting architecture is our adaptation, not a
- * reproduction of a published trained model. See README.md for scope.
+/** Compare nine measured crack-growth rates with physics and gradient boosting.
+ * Run the comparison with node model.mjs or check the equations with --test.
+ * Equations and constants come from Peng, Kwon and Shoji (2004).
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -10,7 +8,7 @@ import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 
-// Table 3, p.56. Keep mm, g, s, MPa internally. K is MPa sqrt(m).
+// Table 3 lists the constants in millimeters, grams, seconds and MPa. K uses meters.
 export const P = Object.freeze({M:55.38,z:2.67,i0:0.001,ef:0.0008,
   E:206000,b:5.46,rho:0.00786,F:96500,t0:0.2,sy:196,n:4.1,k:0.11});
 export function loadData() {
@@ -23,27 +21,27 @@ function positive(x,name) {if(!Number.isFinite(x)||x<=0) throw Error(`${name} mu
 function checkM(m) {if(!Number.isFinite(m)||m<=0||m>=1) throw Error('Require 0 < m < 1');}
 export function coefficient(m) {
   checkM(m);
-  // Eq.1: v = A(m) * strainRate^m, output mm/s.
+  // Equation 1 gives the growth rate in mm/s once the strain rate is known.
   return P.M*P.i0/(P.z*P.rho*P.F*(1-m))*Math.pow(P.t0/P.ef,m);
 }
 export function empiricalRate(K,m) {
   positive(K,'K');
-  // Eq.2: semiempirical CTSR; source scope 288 C, moderate K, stainless steel.
+  // Equation 2 estimates the local strain rate for stainless steel at 288 °C and moderate K.
   return coefficient(m)*Math.pow(4.1e-14*K**4,m);
 }
 export function shojiFixedK(K,m,r0_um) {
   positive(K,'K'); positive(r0_um,'r0'); checkM(m);
-  // Eq.6 + Eq.1 with Kdot=0. This is fixed K, NOT constant applied load.
-  // Rp = k*(K/sy)^2 is in metres. Convert to mm before dividing by r0.
+  // At fixed K the loading-rate term in equation 6 drops out. Constant load can still change K.
+  // Convert the plastic-zone radius from meters to millimeters so the log uses a ratio of lengths.
   const r0=r0_um/1000, Rp_mm=1000*P.k*(K/P.sy)**2;
   if(Rp_mm<=r0) throw Error('Shoji log domain requires Rp > r0');
   const B=P.b*P.sy*P.n/(P.E*(P.n-1))*Math.pow(Math.log(Rp_mm/r0),1/(P.n-1))/r0;
-  // v=A*(B*v)^m. Select positive propagating branch; v=0 is also a root.
+  // Use the growing-crack solution. A stationary crack also satisfies this equation.
   return Math.exp((Math.log(coefficient(m))+m*Math.log(B))/(1-m));
 }
 
-// Fixed, deliberately small GBR: squared loss on log residuals, decision stumps.
-// Algorithm controls are implementation choices, not material constants or data.
+// Each tree makes a single split to explain some of the remaining log error.
+// These training settings control how much nine observations can influence the fit.
 const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
 export function fitBoost(X,y,{rounds=30,learningRate=0.05,minLeaf=2}={}) {
   assert.equal(X.length,y.length); assert.ok(X.length>=2*minLeaf);
@@ -72,11 +70,11 @@ export function predictBoost(model,x) {
 }
 export const features=r=>[r.m,r.conductivity_uS_cm,(r.Ecorr_low_mV_SHE+r.Ecorr_high_mV_SHE)/2];
 export function train(rows) {
-  // Target is measured CGR / equation prediction. No simulated training labels.
+  // Learn the log of the multiplier needed to bring the physical rate up or down to the measurement.
   return fitBoost(rows.map(features),rows.map(r=>Math.log(r.CGR_mm_s/empiricalRate(31,r.m))));
 }
 export function hybridRate(model,row,K=31) {
-  // Supported AI only at the reported K; extrapolation not validated.
+  // Every measured case started at K = 31.
   if(K!==31) throw Error('AI layer supported only at reported K = 31 MPa sqrt(m)');
   return empiricalRate(K,row.m)*Math.exp(predictBoost(model,features(row)));
 }
@@ -87,7 +85,7 @@ function metrics(actual,pred) {
     MAE_mm_s:mean(actual.map((v,i)=>Math.abs(pred[i]-v)))};
 }
 export function validate(rows,grouped) {
-  // Withholding all equal-gas-composition cases reduces near-duplicate leakage.
+  // Keep matching gas mixtures together so a closely related case cannot supply its own benchmark.
   const keys=[...new Set(rows.map(r=>grouped?r.group:r.case))],out=[];
   for(const key of keys) {
     const test=rows.filter(r=>(grouped?r.group:r.case)===key);
@@ -128,7 +126,7 @@ function runTests() {
   for(const id of [1,2]) assert.equal(a.predictions[id-1].hybrid,b.predictions[id-1].hybrid,
     'held-out labels cannot affect their predictions');
   assert.throws(()=>hybridRate(train(data),data[0],40));
-  console.log('Passed: data checks, parameter domains, K scaling, Shoji root, booster constant target, held-out leakage, AI K guard.');
+  console.log('All checks passed for the data, growth equations, fitted correction and held-out predictions.');
 }
 function main() {
   if(process.argv.includes('--test')) return runTests();
@@ -143,11 +141,11 @@ function main() {
   fs.writeFileSync(path.join(out,'leave_one_gas_group_out.csv'),csv(grouped.predictions));
   fs.writeFileSync(path.join(out,'metrics.json'),JSON.stringify({leave_one_case_out:loo.metrics,leave_one_gas_group_out:grouped.metrics},null,2));
   fs.writeFileSync(path.join(out,'trained_residual_booster.json'),JSON.stringify(model,null,2));
-  // K=10..50 is Fig.2's displayed axis; evaluation grid is not experimental data.
+  // Figure 2 shows this K range. Evaluate the equation at regular intervals to see its sensitivity.
   const sweep=[]; for(const r of rows) for(let K=10;K<=50;K++) sweep.push({case:r.case,K_MPa_sqrt_m:K,
     physics_mm_s:empiricalRate(K,r.m),kind:'model_evaluation_not_observation'});
   fs.writeFileSync(path.join(out,'K_sensitivity.csv'),csv(sweep));
-  // An illustrative fixed-rate horizon, not a paper observation or CT simulation.
+  // Project each rate forward for 100 hours under steady conditions.
   const trajectories=[];
   for(const r of rows) for(let hours=0;hours<=100;hours+=5) trajectories.push({case:r.case,hours,
     delta_a_physics_mm:empiricalRate(31,r.m)*hours*3600,
@@ -156,6 +154,6 @@ function main() {
     kind:'constant_rate_projection_not_measured_history'});
   fs.writeFileSync(path.join(out,'constant_rate_projections.csv'),csv(trajectories));
   console.log(JSON.stringify(grouped.metrics,null,2));
-  console.log('Wrote results/. All simulations distinguished from measured training rows.');
+  console.log('Results are in results/. Open leave_one_gas_group_out.csv to compare predictions with measurements.');
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)) main();

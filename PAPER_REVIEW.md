@@ -1,24 +1,33 @@
-# Assessment of the supplied paper collection
+# Reading notes on stress corrosion cracking
 
-The recurring physical model is film rupture / slip dissolution / repassivation with crack-tip strain-rate coupling. AI appears in newer papers as gradient boosting, random forests, or neural-network predictors; there is no single repeatedly validated PINN supplied for all these mechanisms. This prototype combines a recurring SCC equation with the gradient-boosting family mentioned in the AI papers.
+The question behind the first model was whether published measurements could improve a crack-growth equation. One paper supplied both the equation and nine comparable measured rates. The rest helped explain why the equation might work, where it might fail, and which machine-learning methods were worth trying.
 
-| Paper | Parsed contribution | Decision for this prototype |
-|---|---|---|
-| Peng, Kwon & Shoji, JNM 2004 | SCC equations 1–9; 304L constants; SSRT scenarios; nine constant-load chemistry/CGR cases and m values | Primary quantitative source. Only its nine printed measured rates train the model. SSRT histories are plotted, not supplied as raw numerical series; no invented reproduction. |
-| Andresen & Ford, 1994, fundamental modeling in BWRs | Film rupture framework linking material, environment and mechanics; static/cyclic load and radiation-related applications | Establishes the recurring physical family. Does not supply a single universal input mapping reproduced here. |
-| Horn et al., 1997, L-grade BWR internals | PLEDGE interpretation of stress, oxidizing core chemistry, microstructure and hydrogen-water-chemistry mitigation | Defines relevant future scenarios. Plant counts and hydrogen concentrations are not interchangeable with crack-growth training targets. |
-| Tirbonod, PSI 00-08 | Local dissolution cell, Butler–Volmer/Ohm-law electrochemistry, Chaboche creep, oxide rupture, repassivation and cleavage; sensitivity to local chemistry and rupture strain | Supports future mechanistic extension. Not implemented as an FE/transport solver; no low-alloy parameters are mixed into stainless-steel data. |
-| Turnbull, Corrosion Science 1993 | Reviews anodic dissolution, cleavage, surface mobility, hydrogen mechanisms and limits of lifetime prediction | Supports mechanism-specific scope and combining physical insight with empirical modeling. |
-| Hall, 2008, alternative to Shoji CTSR | Critiques Gao–Hwang/Shoji derivations and develops strain-hardening extension of Rice–Drugan–Sham | Explicit model-form limitation. Alternative equation is not silently substituted or claimed implemented. |
-| Hall, 2009, critique of Ford–Andresen | Challenges assumptions, repassivation/current descriptions, and strain-rate coupling | Prevents presenting the chosen baseline as a settled fundamental law. |
-| Deng et al., JNM 2025, LBE oxidation | Curated 180-sample oxidation study; gradient boosting regression, feature selection, SHAP; target is oxide thickness | Supports GBR choice. Underlying full per-sample training records are not reconstructed from distributions or performance tables. Different coolant/target excluded. |
-| Chen et al., JMST 2025, EIS matching | Random-forest equivalent-circuit classification, five corrosion scenarios, 3568 samples described | Separate classification task. Spectrum-level training inputs are not invented from illustrations. |
-| Worthington & Chew, JMPS 2023, crack paths | ANN stepwise crack-direction prediction in brittle/ductile porous media; process-zone size and void configuration matter | Supports physics-aware features and distinction between synthetic and experimental data. No porosity grids generated under this raw-data-only implementation. |
-| Nguyen & Nguyen, 2026, corrosion-fatigue XAI | Newman–Raju, Paris–Walker and corrosion thinning; 9571 simulated cases; XGBoost/SHAP/reliability | Supports physics-plus-boosting architecture, but its synthetic training strategy is not used here. Atmospheric welded-steel fatigue is not BWR SCC. |
-| EPRI NP-7473-L, low-alloy steels | Only cover/license text accessible; 96-page body scanned | Technical parsing incomplete; no numerical contribution. |
-| 1999 low-alloy-steel BWR cracking assessment | 10-page scanned PDF; no usable extracted text | Technical parsing incomplete; no numerical contribution. |
+## The measurements and the mechanism
 
-## Exact supplied sources
+1. **Peng, Kwon and Shoji (2004).** Table 4 puts nine measured growth rates beside their water chemistry. Figure 5 gives the exponent for each case. Those two pieces let us compare the equation and the measurements row by row. Figure 4 also shows crack-length histories from separate slow-strain-rate tests. Those curves were outside the nine-row training set.
+2. **Andresen and Ford (1994).** Their film-rupture model connects mechanical strain at the crack tip with dissolution of the exposed metal. This is the physical starting point for the growth-rate calculation.
+3. **Horn et al. (1997).** Field observations of boiling-water reactor internals show how manufacturing history, residual stress and oxidizing water can matter together. That helps explain why a laboratory rate alone tells us little about when a particular component will crack.
+4. **Tirbonod (PSI report).** The low-alloy-steel model includes creep at the crack tip, a local dissolution cell and a possible contribution from cleavage. It draws attention to the chemistry right at the tip, which can differ from the water chemistry measured elsewhere.
+5. **Turnbull (1993).** This review compares dissolution, cleavage and hydrogen-related cracking. It explains why choosing a mechanism requires evidence for the particular material and environment.
+
+## Where the equations are disputed
+
+6. **Hall (2008).** Hall questions assumptions in the derivation of Shoji’s crack-tip strain-rate equation and proposes an alternative that includes strain hardening. The prototype exposes the characteristic distance as a sensitivity calculation because the predicted rate depends on that choice.
+7. **Hall (2009).** This critique asks whether the Ford–Andresen treatment of current after film rupture captures the effect of strain rate. Agreement with a few measured rates would leave that physical question open.
+
+## What the machine-learning papers contributed
+
+8. **Deng et al. (2025).** Gradient boosting predicts oxide thickness for steels exposed to lead–bismuth eutectic. The approach inspired the small boosting model here. The oxide-thickness measurements describe a different quantity from crack-growth rate.
+9. **Chen et al. (2025).** A random forest selects equivalent circuits from impedance spectra. This is an example of learning a physical model choice from measurements.
+10. **Worthington and Chew (2023).** Their neural networks predict which direction a crack takes through a porous material. Void locations and the size of the region around the tip matter for that task.
+11. **Nguyen and Nguyen (2026).** Their corrosion-fatigue model uses a crack-propagation solver to produce training cases for a boosted-tree predictor. In this repository, the numerical sweeps serve as model outputs. All nine training targets come from measured rates.
+
+## Scanned reports
+
+12. **EPRI NP-7473-L.** Only the cover and license yielded usable text during extraction. The technical body still needs review.
+13. **1999 BWR low-alloy-steel assessment.** The scan yielded no usable technical text. Neither scan contributed numerical inputs.
+
+## Copies in the project owner's paper collection
 
 1. [Peng–Kwon–Shoji 2004](https://chatgpt.com/library?file_id=libfile_f251453dbc588191b139652413cd675f&account_id=personal)
 2. [Andresen–Ford BWR modeling](https://chatgpt.com/library?file_id=libfile_02b8515403f081919369b39c13be7b9f&account_id=personal)
