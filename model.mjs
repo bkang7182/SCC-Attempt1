@@ -68,7 +68,12 @@ export function fitBoost(X,y,{rounds=30,learningRate=0.05,minLeaf=2}={}) {
 export function predictBoost(model,x) {
   return model.intercept+model.learningRate*model.trees.reduce((s,t)=>s+(x[t.j]<=t.split?t.left:t.right),0);
 }
-export const features=r=>[r.m,r.conductivity_uS_cm,(r.Ecorr_low_mV_SHE+r.Ecorr_high_mV_SHE)/2];
+export function features(r) {
+  for (const field of ['m','conductivity_uS_cm','Ecorr_low_mV_SHE','Ecorr_high_mV_SHE']) {
+    if (!Number.isFinite(r[field])) throw new Error(field + ' must be finite');
+  }
+  return [r.m,r.conductivity_uS_cm,(r.Ecorr_low_mV_SHE+r.Ecorr_high_mV_SHE)/2];
+}
 export function train(rows) {
   // Learn the log of the multiplier needed to bring the physical rate up or down to the measurement.
   return fitBoost(rows.map(features),rows.map(r=>Math.log(r.CGR_mm_s/empiricalRate(31,r.m))));
@@ -119,6 +124,7 @@ function runTests() {
       assert.ok(Math.abs(coefficient(r.m)*(B*rate)**r.m/rate-1)<1e-10,'implicit equation residual');
     }
   }
+  assert.throws(()=>features({...data[0],Ecorr_low_mV_SHE:NaN}), /Ecorr_low_mV_SHE/);
   const simple=fitBoost([[0],[1],[2],[3]],[2,2,2,2]);
   assert.equal(predictBoost(simple,[2]),2);
   const a=validate(data,true),changed=data.map(r=>({...r,CGR_mm_s:r.group==='A'?r.CGR_mm_s*100:r.CGR_mm_s}));
