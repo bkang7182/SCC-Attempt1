@@ -14,8 +14,21 @@ export const P = Object.freeze({M:55.38,z:2.67,i0:0.001,ef:0.0008,
 export function loadData() {
   const [header,...lines] = fs.readFileSync(path.join(ROOT,'data.csv'),'utf8').trim().split(/\r?\n/);
   const names = header.split(',');
-  return lines.map(line=>Object.fromEntries(line.split(',').map((v,i)=>
-    [names[i],names[i]==='group'?v:Number(v)])));
+  return lines.map((line, index) => {
+    const fields = line.split(',');
+    const rowNumber = index + 2;
+    if (fields.length !== names.length) {
+      throw Error(`data.csv row ${rowNumber}: expected ${names.length} fields, found ${fields.length}`);
+    }
+    return Object.fromEntries(names.map((name, i) => {
+      const value = fields[i].trim();
+      if (!value) throw Error(`data.csv row ${rowNumber}: missing ${name}`);
+      if (name === 'group') return [name, value];
+      const number = Number(value);
+      if (!Number.isFinite(number)) throw Error(`data.csv row ${rowNumber}: invalid ${name}`);
+      return [name, number];
+    }));
+  });
 }
 function positive(x,name) {if(!Number.isFinite(x)||x<=0) throw Error(`${name} must be positive and finite`);}
 function checkM(m) {if(!Number.isFinite(m)||m<=0||m>=1) throw Error('Require 0 < m < 1');}
