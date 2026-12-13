@@ -89,7 +89,11 @@ export function features(r) {
 }
 export function train(rows) {
   // Learn the log of the multiplier needed to bring the physical rate up or down to the measurement.
-  return fitBoost(rows.map(features),rows.map(r=>Math.log(r.CGR_mm_s/empiricalRate(31,r.m))));
+  const residuals = rows.map(row => {
+    positive(row.CGR_mm_s, `Case ${row.case} CGR_mm_s`);
+    return Math.log(row.CGR_mm_s / empiricalRate(31, row.m));
+  });
+  return fitBoost(rows.map(features), residuals);
 }
 export function hybridRate(model,row,K=31) {
   // Every measured case started at K = 31.
@@ -138,6 +142,10 @@ function runTests() {
     }
   }
   assert.throws(()=>features({...data[0],Ecorr_low_mV_SHE:NaN}), /Ecorr_low_mV_SHE/);
+  for (const rate of [0, -1, NaN, Infinity]) {
+    const invalid = [{...data[0], CGR_mm_s: rate}, ...data.slice(1)];
+    assert.throws(() => train(invalid), /Case 1 CGR_mm_s must be positive and finite/);
+  }
   const simple=fitBoost([[0],[1],[2],[3]],[2,2,2,2]);
   assert.equal(predictBoost(simple,[2]),2);
   const a=validate(data,true),changed=data.map(r=>({...r,CGR_mm_s:r.group==='A'?r.CGR_mm_s*100:r.CGR_mm_s}));
