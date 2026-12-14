@@ -148,10 +148,21 @@ function runTests() {
   }
   const simple=fitBoost([[0],[1],[2],[3]],[2,2,2,2]);
   assert.equal(predictBoost(simple,[2]),2);
-  const a=validate(data,true),changed=data.map(r=>({...r,CGR_mm_s:r.group==='A'?r.CGR_mm_s*100:r.CGR_mm_s}));
-  const b=validate(changed,true);
-  for(const id of [1,2]) assert.equal(a.predictions[id-1].hybrid,b.predictions[id-1].hybrid,
-    'held-out labels cannot affect their predictions');
+  const baseline = validate(data, true).predictions;
+  for (const group of new Set(data.map(row => row.group))) {
+    const changed = data.map(row => row.group === group
+      ? {...row, CGR_mm_s: row.CGR_mm_s * 100}
+      : row);
+    const predictions = new Map(validate(changed, true).predictions.map(row => [row.case, row]));
+    for (const original of baseline.filter(row => row.held_out_group === group)) {
+      const updated = predictions.get(original.case);
+      assert.equal(updated.measured, original.measured * 100);
+      for (const field of ['hybrid', 'constant_corrected']) {
+        assert.equal(updated[field], original[field],
+          `Case ${original.case}: held-out group ${group} influenced ${field}`);
+      }
+    }
+  }
   assert.throws(()=>hybridRate(train(data),data[0],40));
   console.log('All checks passed for the data, growth equations, fitted correction and held-out predictions.');
 }
