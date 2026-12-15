@@ -185,11 +185,18 @@ function main() {
   fs.writeFileSync(path.join(out,'K_sensitivity.csv'),csv(sweep));
   // Project each rate forward for 100 hours under steady conditions.
   const trajectories=[];
-  for(const r of rows) for(let hours=0;hours<=100;hours+=5) trajectories.push({case:r.case,hours,
-    delta_a_physics_mm:empiricalRate(31,r.m)*hours*3600,
-    delta_a_hybrid_training_fit_mm:hybridRate(model,r)*hours*3600,
-    delta_a_measured_rate_projection_mm:r.CGR_mm_s*hours*3600,
-    kind:'constant_rate_projection_not_measured_history'});
+  for (const rates of comparisons) {
+    for (let hours = 0; hours <= 100; hours += 5) {
+      trajectories.push({
+        case: rates.case,
+        hours,
+        delta_a_physics_mm: rates.empirical_physics_mm_s * hours * 3600,
+        delta_a_hybrid_training_fit_mm: rates.hybrid_training_fit_mm_s * hours * 3600,
+        delta_a_measured_rate_projection_mm: rates.measured_mm_s * hours * 3600,
+        kind: 'constant_rate_projection_not_measured_history',
+      });
+    }
+  }
   fs.writeFileSync(path.join(out,'constant_rate_projections.csv'),csv(trajectories));
   console.log(JSON.stringify(grouped.metrics,null,2));
   console.log('Results are in results/. Open leave_one_gas_group_out.csv to compare predictions with measurements.');
