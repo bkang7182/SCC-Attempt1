@@ -4,7 +4,9 @@ A JavaScript study of nine crack-growth measurements in sensitized 304 stainless
 
 ![Measured and predicted crack-growth rates for nine held-out cases](figures/held-out-rates.svg)
 
-## Results
+## Results by held-out gas mixture
+
+Each of the five validation folds holds out one complete gas mixture. The table pools the nine case-level predictions and compares them with the corresponding measured rates. Each case has equal weight.
 
 | Model | Multiplicative error factor ↓ | Mean absolute error (mm/s) ↓ |
 |---|---:|---:|
