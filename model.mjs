@@ -113,9 +113,10 @@ export function validate(rows,grouped) {
     const test=rows.filter(r=>(grouped?r.group:r.case)===key);
     const trainRows=rows.filter(r=>(grouped?r.group:r.case)!==key);
     const model=train(trainRows);
-    const constant=mean(trainRows.map(r=>Math.log(r.CGR_mm_s/empiricalRate(31,r.m))));
+    // The booster starts at the training mean log residual before adding any trees.
+    const constantMultiplier = Math.exp(model.intercept);
     for(const r of test) out.push({case:r.case,held_out_group:r.group,measured:r.CGR_mm_s,
-      physics:empiricalRate(31,r.m),constant_corrected:empiricalRate(31,r.m)*Math.exp(constant),
+      physics:empiricalRate(31,r.m),constant_corrected:empiricalRate(31,r.m)*constantMultiplier,
       hybrid:hybridRate(model,r),training_cases:trainRows.map(t=>t.case).join('|')});
   }
   out.sort((a,b)=>a.case-b.case);
